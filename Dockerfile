@@ -7,18 +7,28 @@
 # reads/writes would break. This mirrors local dev instead - same relative
 # directory layout, same http://127.0.0.1:8000 call target - just both
 # processes launched by start.sh in one container rather than two terminals.
+
+# Backend deps are pure JS, so they're installed in the official Node image
+# and only node_modules + the node binary are carried over. Debian's own
+# `npm` package drags in hundreds of node-* apt packages, which made the
+# build crawl on small VMs.
+FROM node:22-slim AS node-deps
+WORKDIR /app/backend
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci --omit=dev
+
 FROM python:3.13-slim
 
 # tesseract-ocr / libgomp1: same reason as AI_models/Dockerfile (OCR engine,
-# scikit-learn's OpenMP runtime). nodejs/npm: runs the backend gateway.
-# wget: start.sh's readiness probe for the AI server.
+# scikit-learn's OpenMP runtime). wget: start.sh's readiness probe for the
+# AI server.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         tesseract-ocr \
         libgomp1 \
-        nodejs \
-        npm \
         wget \
     && rm -rf /var/lib/apt/lists/*
+
+COPY --from=node-deps /usr/local/bin/node /usr/local/bin/node
 
 WORKDIR /app
 
@@ -27,8 +37,7 @@ WORKDIR /app
 COPY AI_models/requirements.txt AI_models/requirements.txt
 RUN pip install --no-cache-dir -r AI_models/requirements.txt
 
-COPY backend/package.json backend/package-lock.json backend/
-RUN cd backend && npm ci --omit=dev
+COPY --from=node-deps /app/backend/node_modules backend/node_modules
 
 COPY AI_models AI_models
 COPY backend backend
