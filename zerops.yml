@@ -1,0 +1,25 @@
+# Zerops deployment of the combined backend + AI_models container (the root
+# Dockerfile). Zerops' build step has no Docker daemon, so the repo is only
+# copied there and handed to the run VM, which builds the image in
+# prepareCommands and runs it with host networking.
+zerops:
+  - setup: docker
+    build:
+      deployFiles: ./
+      addToRunPrepare: ./
+    run:
+      base: alpine/docker@26.1.5
+      prepareCommands:
+        - docker build --tag cashtwin:local .
+      envVariables:
+        CORS_ORIGINS: https://msme-cash-flow-digital-twin.vercel.app
+      # GROQ_API_KEY is a Zerops secret (set in the GUI), not committed here.
+      start: >-
+        docker run --rm --network=host
+        -e PORT=8080
+        -e CORS_ORIGINS
+        -e GROQ_API_KEY
+        cashtwin:local
+      ports:
+        - port: 8080
+          httpSupport: true
