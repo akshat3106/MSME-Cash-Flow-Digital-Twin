@@ -71,6 +71,27 @@ export function applyShocks(predictions, raw, openingCash, dailyExpense, shocks)
     });
   }
 
+  // TReDS discounting sells specific invoices: from now on their buyers pay
+  // the financier, so those invoices are removed from the forecast, and the
+  // discounted proceeds land once settlement clears. Done after the revenue
+  // shock on purpose - the proceeds are a fixed sale price, not something a
+  // sales drop scales.
+  if (shocks.tredsDiscount?.proceeds > 0) {
+    const { invoiceIds = [], proceeds, days = 3 } = shocks.tredsDiscount;
+    const sold = new Set(invoiceIds);
+    for (let i = shocked.length - 1; i >= 0; i -= 1) {
+      if (sold.has(shocked[i].invoice_id)) shocked.splice(i, 1);
+    }
+    shocked.push({
+      invoice_id: 'TREDS-DISCOUNT-PROCEEDS',
+      invoice_amount: proceeds,
+      days_since_issue: 0,
+      p10_payment_days: days,
+      p50_payment_days: days,
+      p90_payment_days: days,
+    });
+  }
+
   if (shocks.deferredObligations || shocks.deferDays) {
     unhandled.push('deferredObligations/deferDays: no per-obligation dataset in the real pipeline');
   }

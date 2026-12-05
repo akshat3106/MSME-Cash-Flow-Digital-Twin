@@ -11,6 +11,7 @@ import {
 import Button from '@/components/shared/Button';
 import { useToast } from '@/components/shared/Toast';
 import { recordAuditEvent } from '@/mocks/api/auditLog';
+import AddInvoiceCard from './components/AddInvoiceCard';
 import InvoiceCsvUpload from './components/InvoiceCsvUpload';
 
 const DATA_SOURCES = [
@@ -104,6 +105,7 @@ export default function DataSourcesPage() {
       </div>
 
       <InvoiceCsvUpload />
+      <AddInvoiceCard />
 
       {/* Summary stats */}
       <div className="grid gap-5 sm:grid-cols-3">

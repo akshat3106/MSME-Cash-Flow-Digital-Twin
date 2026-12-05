@@ -12,7 +12,7 @@
  */
 import fs from 'node:fs';
 import {
-  MODEL1_URL, MODEL1_RELOAD_URL, SIMULATE_URL, RISK_GRAPH_URL,
+  MODEL1_URL, MODEL1_RELOAD_URL, MODEL1_PREDICT_URL, SIMULATE_URL, RISK_GRAPH_URL,
   RECOMMENDATIONS_URL, RAW_INVOICES_PATH, NARRATE_URL, NARRATE_LANGUAGES_URL,
 } from './config.js';
 import { readInvoicesCsv } from './lib/csv.js';
@@ -169,4 +169,43 @@ export function loadRaw() {
  * data is otherwise cached at server startup. */
 export async function reloadModel1() {
   return fetchJson(MODEL1_RELOAD_URL, { method: 'POST' });
+}
+
+/**
+ * Model 1's predictions for every unpaid invoice, as a Map keyed by
+ * invoice_id - for the Invoices table, which pages through them.
+ *
+ * Cached so paging, sorting and typing in the search box don't each cost a
+ * ~1s Model 1 call. The cache is tied to loadRaw()'s rows array, which is
+ * replaced whenever invoices.csv changes on disk (upload, added invoice,
+ * hand edit), and also expires after PREDICTIONS_TTL_MS so a Model 1 reload
+ * is picked up too.
+ */
+const PREDICTIONS_TTL_MS = 60_000;
+let predictionsCache = null;
+
+export async function loadOpenPredictionsById() {
+  const rows = loadRaw();
+  if (
+    predictionsCache
+    && predictionsCache.rows === rows
+    && Date.now() - predictionsCache.at < PREDICTIONS_TTL_MS
+  ) {
+    return predictionsCache.byId;
+  }
+  const predictions = await fetchJson(MODEL1_URL);
+  const byId = new Map(predictions.map((p) => [p.invoice_id, p]));
+  predictionsCache = { rows, at: Date.now(), byId };
+  return byId;
+}
+
+/** Model 1 on invoices supplied by the caller (InvoiceInput shape:
+ * invoice_id, cust_number, sector, invoice_amount, payment_term_days,
+ * issue_date). Returns one PredictionOutput per invoice. */
+export async function predictInvoices(invoices) {
+  return fetchJson(MODEL1_PREDICT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(invoices),
+  });
 }

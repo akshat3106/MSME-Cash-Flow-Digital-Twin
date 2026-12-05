@@ -28,7 +28,15 @@ import cn from '@/lib/cn';
  *   onLight?: boolean,
  *   caption?: string,
  *   className?: string,
+ *   sort?: { key: string|null, direction: 'asc'|'desc' },
+ *   onSortChange?: (sort: { key: string, direction: 'asc'|'desc' }) => void,
+ *   emptyMessage?: React.ReactNode,
  * }} props
+ *
+ * Passing `sort` + `onSortChange` makes sorting controlled: the header still
+ * shows and toggles the sort, but rows are rendered in the order given,
+ * because the caller sorts them (e.g. server-side, across pages the table
+ * never sees).
  */
 export default function DataTable({
   columns,
@@ -38,11 +46,16 @@ export default function DataTable({
   onLight = false,
   caption,
   className,
+  sort: controlledSort,
+  onSortChange,
+  emptyMessage = 'Nothing to show yet.',
 }) {
-  const [sort, setSort] = useState({ key: null, direction: 'asc' });
+  const [localSort, setLocalSort] = useState({ key: null, direction: 'asc' });
+  const controlled = Boolean(controlledSort && onSortChange);
+  const sort = controlled ? controlledSort : localSort;
 
   const sorted = useMemo(() => {
-    if (!sort.key) return rows;
+    if (controlled || !sort.key) return rows;
     const column = columns.find((c) => c.key === sort.key);
     const read = column?.sortValue ?? ((row) => row[sort.key]);
 
@@ -53,14 +66,15 @@ export default function DataTable({
       const result = av > bv ? 1 : -1;
       return sort.direction === 'asc' ? result : -result;
     });
-  }, [rows, sort, columns]);
+  }, [rows, sort, columns, controlled]);
 
   const toggleSort = (key) => {
-    setSort((current) =>
-      current.key === key
-        ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
-        : { key, direction: 'asc' },
-    );
+    const next =
+      sort.key === key
+        ? { key, direction: sort.direction === 'asc' ? 'desc' : 'asc' }
+        : { key, direction: 'asc' };
+    if (controlled) onSortChange(next);
+    else setLocalSort(next);
   };
 
   return (
@@ -168,7 +182,7 @@ export default function DataTable({
             onLight ? 'text-ink-lo' : 'text-chalk-lo',
           )}
         >
-          Nothing to show yet.
+          {emptyMessage}
         </p>
       ) : null}
     </div>

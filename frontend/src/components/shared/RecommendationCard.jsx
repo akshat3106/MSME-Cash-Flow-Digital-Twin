@@ -18,7 +18,7 @@ import Figure from './Figure';
  *   recommendation: {
  *     id: string,
  *     strategy: string,
- *     category: 'internal'|'commercial'|'invoice_finance'|'working_capital',
+ *     category: 'internal'|'commercial'|'invoice_finance'|'working_capital'|'legal'|'treds',
  *     illustrativeCost: number,
  *     recoveryTimeDays: number,
  *     liquidityImpact: string,
@@ -50,6 +50,8 @@ export default function RecommendationCard({ recommendation, onSimulate, classNa
       working_capital: 'Working capital',
       // A statutory entitlement, not a strategy anyone has to negotiate.
       legal: 'Statutory right',
+      // Sold without recourse, so unlike invoice_finance it is not debt.
+      treds: 'TReDS discounting',
     }[category] ?? 'Recovery option';
 
   // Debt-bearing options are labelled as such up front rather than being

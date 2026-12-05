@@ -36,6 +36,9 @@ export const MODEL1_RAW_INVOICES_PATH = path.join(AI_MODELS_ROOT, 'data', 'raw',
 export const MODEL1_BASE_URL = process.env.MODEL1_BASE_URL ?? 'http://127.0.0.1:8000';
 export const MODEL1_URL = process.env.MODEL1_URL ?? `${MODEL1_BASE_URL}/predict/open-invoices`;
 export const MODEL1_RELOAD_URL = process.env.MODEL1_RELOAD_URL ?? `${MODEL1_BASE_URL}/reload-data`;
+// Scores invoices passed in the request body rather than read from the CSV -
+// used to show a newly added invoice's payment window straight away.
+export const MODEL1_PREDICT_URL = process.env.MODEL1_PREDICT_URL ?? `${MODEL1_BASE_URL}/predict/invoices`;
 
 // Models 2, 7 and 8 - exposed as HTTP endpoints on the same Model 1 server
 // (AI_models/main.py) instead of being called in-process, so this gateway
@@ -58,6 +61,8 @@ export const NARRATE_LANGUAGES_URL =
 // days_to_payment, delay_vs_due_date, had_partial_payment_flag,
 // is_big_ticket_spike) is only used for closed-invoice historical stats and
 // degrades gracefully (as null) if missing, rather than breaking upload.
+// buyer_on_treds (true/false) is optional too: without it no buyer is
+// treated as TReDS-registered and the TReDS card simply does not appear.
 export const REQUIRED_INVOICE_COLUMNS = [
   'invoice_id', 'cust_number', 'customer_name', 'sector',
   'payment_term_days', 'invoice_amount', 'issue_date', 'due_date', 'status',
@@ -136,6 +141,21 @@ export const UPGRADED_TO_MEDIUM_ON = process.env.UPGRADED_TO_MEDIUM_ON ?? null;
 // interest forfeited on invoices settled longer ago than this is history,
 // not a claim anyone can still file.
 export const CLAIM_LIMITATION_YEARS = Number(process.env.CLAIM_LIMITATION_YEARS ?? 3);
+
+// TReDS (Trade Receivables Discounting System): an MSME sells a buyer-accepted
+// invoice to a bank or NBFC on an RBI-licensed platform, without recourse to
+// the MSME. See adapters/tredsAdapter.js.
+//
+// The discount rate is set by financiers bidding against the BUYER's credit,
+// so it varies by buyer and over time. This single annual rate is an
+// illustrative assumption for the card's cost figure, not a quote - check it
+// against current platform rates before presenting the number.
+export const TREDS_DISCOUNT_RATE_PA = Number(process.env.TREDS_DISCOUNT_RATE_PA ?? 0.09);
+
+// Days from uploading an invoice to cash in the bank: the buyer has to accept
+// it, financiers bid, and settlement follows the next working day. Also an
+// assumption - buyer acceptance time is the part nobody controls.
+export const TREDS_SETTLEMENT_DAYS = Number(process.env.TREDS_SETTLEMENT_DAYS ?? 3);
 
 export const CORS_ORIGINS = (
   process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173'

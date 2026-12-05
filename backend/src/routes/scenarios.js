@@ -30,6 +30,7 @@ function pickScenarioFields(body = {}) {
   if (body.deferDays != null) scenario.deferDays = body.deferDays;
   if (body.immediateInflow != null) scenario.immediateInflow = body.immediateInflow;
   if (body.statutoryClaim != null) scenario.statutoryClaim = body.statutoryClaim;
+  if (body.tredsDiscount != null) scenario.tredsDiscount = body.tredsDiscount;
   return scenario;
 }
 

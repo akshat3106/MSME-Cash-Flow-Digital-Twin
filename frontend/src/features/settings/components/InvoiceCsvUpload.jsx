@@ -58,7 +58,8 @@ export default function InvoiceCsvUpload() {
           <p className="mt-1 max-w-xl text-body-sm text-chalk-lo">
             Replaces the AI pipeline's active dataset. Required columns: invoice_id,
             cust_number, customer_name, sector, payment_term_days, invoice_amount,
-            issue_date, due_date, status.
+            issue_date, due_date, status. Optional: buyer_on_treds (true/false) marks buyers
+            registered on TReDS, which unlocks the invoice-discounting option.
           </p>
         </div>
 
